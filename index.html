@@ -1,0 +1,1097 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2f6f73">
+  <meta name="description" content="透析患者向けのシンプルな血圧・脈拍・体調メモ記録アプリ">
+  <title>透析血圧メモ</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #eef6f6;
+      --panel: #ffffff;
+      --ink: #1b2b2c;
+      --muted: #5f7374;
+      --line: #cfe0e0;
+      --brand: #2f6f73;
+      --brand-2: #e0f0ef;
+      --danger: #b74242;
+      --danger-bg: #fff0f0;
+      --warn: #91680f;
+      --warn-bg: #fff7df;
+      --ok: #256a47;
+      --shadow: 0 10px 24px rgba(25, 73, 77, 0.10);
+      --radius: 8px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 18px;
+      line-height: 1.55;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100svh;
+      background:
+        linear-gradient(180deg, #f8fcfc 0, var(--bg) 220px),
+        var(--bg);
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .app {
+      width: min(100%, 1040px);
+      margin: 0 auto;
+      padding: 16px;
+      padding-bottom: calc(24px + env(safe-area-inset-bottom));
+    }
+
+    header {
+      display: grid;
+      gap: 10px;
+      padding: 14px 0 10px;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      color: #173f42;
+      font-size: clamp(1.55rem, 5vw, 2.25rem);
+      line-height: 1.15;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+
+    .install-button {
+      display: none;
+      flex: 0 0 auto;
+      min-height: 44px;
+      border: 0;
+      border-radius: var(--radius);
+      background: var(--brand);
+      color: #fff;
+      padding: 10px 14px;
+      font-weight: 700;
+    }
+
+    .notice {
+      border: 1px solid #efd3a3;
+      border-radius: var(--radius);
+      background: var(--warn-bg);
+      color: #4e3a0b;
+      padding: 12px 14px;
+      font-weight: 650;
+    }
+
+    .tabs {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 12px -2px 16px;
+      padding: 8px 2px;
+      background: rgba(238, 246, 246, 0.94);
+      backdrop-filter: blur(10px);
+    }
+
+    .tab {
+      min-height: 52px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      color: #27494b;
+      font-weight: 800;
+      box-shadow: 0 3px 10px rgba(25, 73, 77, 0.06);
+    }
+
+    .tab[aria-selected="true"] {
+      border-color: var(--brand);
+      background: var(--brand);
+      color: #fff;
+    }
+
+    main {
+      display: grid;
+      gap: 16px;
+    }
+
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      color: #1c4f52;
+      font-size: 1.35rem;
+      line-height: 1.25;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    label,
+    .label {
+      color: #233f41;
+      font-weight: 800;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      min-height: 52px;
+      border: 2px solid #bed5d6;
+      border-radius: var(--radius);
+      background: #fff;
+      color: var(--ink);
+      padding: 10px 12px;
+      font-size: 1.05rem;
+    }
+
+    textarea {
+      min-height: 110px;
+      resize: vertical;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus,
+    button:focus-visible {
+      outline: 3px solid #9bd3d5;
+      outline-offset: 2px;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+      gap: 8px;
+    }
+
+    .choice input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .choice {
+      position: relative;
+      display: block;
+    }
+
+    .choice span {
+      display: grid;
+      place-items: center;
+      min-height: 52px;
+      border: 2px solid #bed5d6;
+      border-radius: var(--radius);
+      background: #fff;
+      color: #244b4d;
+      padding: 8px;
+      text-align: center;
+      font-weight: 800;
+    }
+
+    .choice input:checked + span {
+      border-color: var(--brand);
+      background: var(--brand-2);
+      color: #17484b;
+      box-shadow: inset 0 0 0 1px var(--brand);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .primary,
+    .secondary,
+    .danger {
+      min-height: 54px;
+      border-radius: var(--radius);
+      padding: 11px 16px;
+      font-weight: 850;
+    }
+
+    .primary {
+      border: 0;
+      background: var(--brand);
+      color: #fff;
+      flex: 1 1 220px;
+    }
+
+    .secondary {
+      border: 2px solid var(--brand);
+      background: #fff;
+      color: var(--brand);
+    }
+
+    .danger {
+      border: 2px solid #cf8a8a;
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .status {
+      min-height: 30px;
+      margin-top: 10px;
+      color: var(--ok);
+      font-weight: 800;
+    }
+
+    .summary-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .summary-item {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #f7fbfb;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .summary-item strong {
+      display: block;
+      font-size: 1.2rem;
+      color: #17484b;
+    }
+
+    .empty {
+      border: 2px dashed #b8d0d1;
+      border-radius: var(--radius);
+      background: #f7fbfb;
+      padding: 22px 16px;
+      color: var(--muted);
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .record-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .record-card {
+      border: 1px solid var(--line);
+      border-left: 7px solid var(--brand);
+      border-radius: var(--radius);
+      background: #fff;
+      padding: 12px;
+    }
+
+    .record-card.warning {
+      border-left-color: var(--danger);
+    }
+
+    .record-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .record-date {
+      color: #193f42;
+      font-size: 1.1rem;
+      font-weight: 900;
+    }
+
+    .timing {
+      display: inline-flex;
+      align-items: center;
+      min-height: 32px;
+      border-radius: 999px;
+      background: var(--brand-2);
+      color: #1d5558;
+      padding: 4px 10px;
+      font-size: 0.9rem;
+      font-weight: 850;
+      white-space: nowrap;
+    }
+
+    .record-values {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 8px;
+      margin: 8px 0;
+    }
+
+    .value-box {
+      border-radius: var(--radius);
+      background: #f3f9f9;
+      padding: 10px;
+    }
+
+    .value-box span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.86rem;
+      font-weight: 750;
+    }
+
+    .value-box strong {
+      display: block;
+      color: #143e41;
+      font-size: 1.3rem;
+      line-height: 1.2;
+    }
+
+    .symptoms {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .chip {
+      border-radius: 999px;
+      background: #edf4f4;
+      color: #284f51;
+      padding: 4px 9px;
+      font-size: 0.9rem;
+      font-weight: 750;
+    }
+
+    .chip.strong {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .memo {
+      margin: 9px 0 0;
+      color: #334d4f;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .record-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .small-button {
+      min-height: 40px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      color: #315c5f;
+      padding: 6px 10px;
+      font-weight: 800;
+    }
+
+    .doctor-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .periods {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .period {
+      min-height: 46px;
+      border: 2px solid #bed5d6;
+      border-radius: var(--radius);
+      background: #fff;
+      color: #214b4e;
+      padding: 8px 12px;
+      font-weight: 850;
+    }
+
+    .period.active {
+      border-color: var(--brand);
+      background: var(--brand);
+      color: #fff;
+    }
+
+    .doctor-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+      font-size: 0.96rem;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid var(--line);
+      padding: 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #eaf5f4;
+      color: #173f42;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .print-title {
+      display: none;
+    }
+
+    .footer-note {
+      margin: 18px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+      text-align: center;
+    }
+
+    @media (max-width: 720px) {
+      html {
+        font-size: 17px;
+      }
+
+      .app {
+        padding: 12px;
+        padding-bottom: calc(22px + env(safe-area-inset-bottom));
+      }
+
+      .title-row {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .tabs {
+        gap: 6px;
+      }
+
+      .tab {
+        min-height: 50px;
+        padding: 6px 4px;
+      }
+
+      .panel {
+        padding: 14px;
+      }
+
+      .form-grid,
+      .record-values,
+      .summary-bar {
+        grid-template-columns: 1fr;
+      }
+
+      .record-top {
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .timing {
+        white-space: normal;
+      }
+    }
+
+    @media print {
+      @page {
+        margin: 12mm;
+      }
+
+      body {
+        background: #fff;
+      }
+
+      .app {
+        width: 100%;
+        padding: 0;
+      }
+
+      header,
+      .tabs,
+      #formView,
+      #listView,
+      .doctor-toolbar,
+      .footer-note,
+      .record-actions,
+      .install-button {
+        display: none !important;
+      }
+
+      #doctorView,
+      #doctorView.active {
+        display: block !important;
+      }
+
+      .panel {
+        border: 0;
+        box-shadow: none;
+        padding: 0;
+      }
+
+      .print-title {
+        display: block;
+        margin: 0 0 10px;
+        color: #000;
+        font-size: 20px;
+      }
+
+      table {
+        min-width: 0;
+        font-size: 12px;
+      }
+
+      th,
+      td {
+        border-color: #999;
+        padding: 6px;
+      }
+
+      th {
+        background: #eee !important;
+        color: #000;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="title-row">
+        <div>
+          <h1>透析血圧メモ</h1>
+          <p class="subtitle">血圧・脈拍・症状をかんたん記録。診察時に見せやすい画面つき。</p>
+        </div>
+        <button class="install-button" id="installButton" type="button">アプリを追加</button>
+      </div>
+      <div class="notice">
+        このアプリは医療診断用ではなく、記録補助用です。強い症状がある場合は医療機関に相談してください。
+      </div>
+    </header>
+
+    <nav class="tabs" aria-label="画面切り替え">
+      <button class="tab" type="button" data-view="formView" aria-selected="true">記録する</button>
+      <button class="tab" type="button" data-view="listView" aria-selected="false">記録一覧</button>
+      <button class="tab" type="button" data-view="doctorView" aria-selected="false">病院で見せる</button>
+    </nav>
+
+    <main>
+      <section class="view active" id="formView">
+        <div class="panel">
+          <h2>血圧を記録する</h2>
+          <form id="recordForm" autocomplete="on">
+            <div class="form-grid">
+              <div class="field">
+                <label for="date">日付</label>
+                <input id="date" name="date" type="date" required>
+              </div>
+              <div class="field">
+                <label for="time">時間</label>
+                <input id="time" name="time" type="time" required>
+              </div>
+
+              <div class="field full">
+                <label for="timing">測定タイミング</label>
+                <select id="timing" name="timing" required>
+                  <option value="自宅">自宅</option>
+                  <option value="透析前">透析前</option>
+                  <option value="透析中">透析中</option>
+                  <option value="透析後">透析後</option>
+                  <option value="その他">その他</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="systolic">最高血圧</label>
+                <input id="systolic" name="systolic" type="number" inputmode="numeric" min="40" max="260" placeholder="例：135" required>
+              </div>
+              <div class="field">
+                <label for="diastolic">最低血圧</label>
+                <input id="diastolic" name="diastolic" type="number" inputmode="numeric" min="20" max="180" placeholder="例：82" required>
+              </div>
+              <div class="field">
+                <label for="pulse">脈拍</label>
+                <input id="pulse" name="pulse" type="number" inputmode="numeric" min="30" max="220" placeholder="例：72" required>
+              </div>
+
+              <div class="field full">
+                <div class="label">耳鳴り</div>
+                <div class="segmented">
+                  <label class="choice"><input type="radio" name="tinnitus" value="なし" checked><span>なし</span></label>
+                  <label class="choice"><input type="radio" name="tinnitus" value="少しあり"><span>少しあり</span></label>
+                  <label class="choice"><input type="radio" name="tinnitus" value="強い"><span>強い</span></label>
+                </div>
+              </div>
+
+              <div class="field full">
+                <div class="label">頭痛</div>
+                <div class="segmented">
+                  <label class="choice"><input type="radio" name="headache" value="なし" checked><span>なし</span></label>
+                  <label class="choice"><input type="radio" name="headache" value="少しあり"><span>少しあり</span></label>
+                  <label class="choice"><input type="radio" name="headache" value="強い"><span>強い</span></label>
+                </div>
+              </div>
+
+              <div class="field full">
+                <div class="label">めまい</div>
+                <div class="segmented">
+                  <label class="choice"><input type="radio" name="dizziness" value="なし" checked><span>なし</span></label>
+                  <label class="choice"><input type="radio" name="dizziness" value="あり"><span>あり</span></label>
+                </div>
+              </div>
+
+              <div class="field full">
+                <label for="memo">体調メモ <span class="hint">任意</span></label>
+                <textarea id="memo" name="memo" placeholder="例：透析後に少しふらつき。食欲はあり。"></textarea>
+              </div>
+            </div>
+
+            <div class="actions">
+              <button class="primary" type="submit">記録を保存</button>
+              <button class="secondary" type="button" id="resetButton">入力をリセット</button>
+            </div>
+            <div class="status" id="saveStatus" role="status" aria-live="polite"></div>
+          </form>
+        </div>
+      </section>
+
+      <section class="view" id="listView">
+        <div class="panel">
+          <h2>記録一覧</h2>
+          <div class="summary-bar" id="summaryBar"></div>
+          <div id="recordList" class="record-list"></div>
+        </div>
+      </section>
+
+      <section class="view" id="doctorView">
+        <div class="panel">
+          <h2 class="print-title" id="printTitle">透析血圧メモ</h2>
+          <div class="doctor-toolbar">
+            <h2 id="doctorHeading">病院で見せる画面</h2>
+            <div class="periods" aria-label="表示期間">
+              <button class="period active" type="button" data-days="7">7日間</button>
+              <button class="period" type="button" data-days="14">14日間</button>
+              <button class="period" type="button" data-days="30">30日間</button>
+            </div>
+            <button class="secondary" type="button" id="printButton">印刷</button>
+          </div>
+          <div id="doctorSummary" class="summary-bar"></div>
+          <div id="doctorTableArea"></div>
+        </div>
+      </section>
+    </main>
+
+    <p class="footer-note">保存先はこの端末のブラウザ内です。端末変更やブラウザデータ削除をすると記録は引き継がれません。</p>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = "dialysis-bp-records-v1";
+      const form = document.getElementById("recordForm");
+      const saveStatus = document.getElementById("saveStatus");
+      const recordList = document.getElementById("recordList");
+      const summaryBar = document.getElementById("summaryBar");
+      const doctorSummary = document.getElementById("doctorSummary");
+      const doctorTableArea = document.getElementById("doctorTableArea");
+      const doctorHeading = document.getElementById("doctorHeading");
+      const printTitle = document.getElementById("printTitle");
+      const installButton = document.getElementById("installButton");
+      let records = loadRecords();
+      let doctorDays = 7;
+      let deferredInstallPrompt = null;
+
+      const pad = (value) => String(value).padStart(2, "0");
+      const today = new Date();
+      document.getElementById("date").value = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+      document.getElementById("time").value = `${pad(today.getHours())}:${pad(today.getMinutes())}`;
+
+      setupPwa();
+      renderAll();
+
+      document.querySelectorAll(".tab").forEach((button) => {
+        button.addEventListener("click", () => showView(button.dataset.view));
+      });
+
+      document.querySelectorAll(".period").forEach((button) => {
+        button.addEventListener("click", () => {
+          doctorDays = Number(button.dataset.days);
+          document.querySelectorAll(".period").forEach((item) => item.classList.toggle("active", item === button));
+          renderDoctorView();
+        });
+      });
+
+      document.getElementById("printButton").addEventListener("click", () => window.print());
+      document.getElementById("resetButton").addEventListener("click", () => {
+        form.reset();
+        const now = new Date();
+        form.date.value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+        form.time.value = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        saveStatus.textContent = "";
+        form.systolic.focus();
+      });
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const data = new FormData(form);
+        const record = {
+          id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+          createdAt: new Date().toISOString(),
+          date: data.get("date"),
+          time: data.get("time"),
+          timing: data.get("timing"),
+          systolic: Number(data.get("systolic")),
+          diastolic: Number(data.get("diastolic")),
+          pulse: Number(data.get("pulse")),
+          tinnitus: data.get("tinnitus"),
+          headache: data.get("headache"),
+          dizziness: data.get("dizziness"),
+          memo: String(data.get("memo") || "").trim()
+        };
+
+        if (!isValidRecord(record)) {
+          saveStatus.style.color = "var(--danger)";
+          saveStatus.textContent = "入力内容を確認してください。";
+          return;
+        }
+
+        records = [record, ...records].sort(sortNewestFirst);
+        saveRecords();
+        renderAll();
+        saveStatus.style.color = "var(--ok)";
+        saveStatus.textContent = "保存しました。記録一覧にも反映されています。";
+        form.systolic.value = "";
+        form.diastolic.value = "";
+        form.pulse.value = "";
+        form.memo.value = "";
+        setTimeout(() => {
+          saveStatus.textContent = "";
+        }, 3500);
+      });
+
+      installButton.addEventListener("click", async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        installButton.style.display = "none";
+      });
+
+      window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        deferredInstallPrompt = event;
+        installButton.style.display = "inline-flex";
+      });
+
+      function showView(viewId) {
+        document.querySelectorAll(".view").forEach((view) => view.classList.toggle("active", view.id === viewId));
+        document.querySelectorAll(".tab").forEach((button) => {
+          button.setAttribute("aria-selected", String(button.dataset.view === viewId));
+        });
+        if (viewId === "doctorView") renderDoctorView();
+      }
+
+      function isValidRecord(record) {
+        return record.date
+          && record.time
+          && record.timing
+          && Number.isFinite(record.systolic)
+          && Number.isFinite(record.diastolic)
+          && Number.isFinite(record.pulse)
+          && record.systolic >= 40
+          && record.systolic <= 260
+          && record.diastolic >= 20
+          && record.diastolic <= 180
+          && record.pulse >= 30
+          && record.pulse <= 220;
+      }
+
+      function loadRecords() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed.sort(sortNewestFirst) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveRecords() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      }
+
+      function sortNewestFirst(a, b) {
+        return toTimestamp(b) - toTimestamp(a);
+      }
+
+      function toTimestamp(record) {
+        return new Date(`${record.date}T${record.time || "00:00"}`).getTime();
+      }
+
+      function renderAll() {
+        renderSummary(summaryBar, records);
+        renderRecordList();
+        renderDoctorView();
+      }
+
+      function renderSummary(target, items) {
+        if (!items.length) {
+          target.innerHTML = "";
+          return;
+        }
+        const averages = items.reduce((acc, item) => {
+          acc.systolic += item.systolic;
+          acc.diastolic += item.diastolic;
+          acc.pulse += item.pulse;
+          return acc;
+        }, { systolic: 0, diastolic: 0, pulse: 0 });
+        target.innerHTML = `
+          <div class="summary-item"><span>件数</span><strong>${items.length}</strong></div>
+          <div class="summary-item"><span>平均血圧</span><strong>${Math.round(averages.systolic / items.length)}/${Math.round(averages.diastolic / items.length)}</strong></div>
+          <div class="summary-item"><span>平均脈拍</span><strong>${Math.round(averages.pulse / items.length)}</strong></div>
+        `;
+      }
+
+      function renderRecordList() {
+        if (!records.length) {
+          recordList.innerHTML = `<div class="empty">まだ記録がありません。「記録する」から入力してください。</div>`;
+          return;
+        }
+
+        recordList.innerHTML = records.map((record) => `
+          <article class="record-card ${hasStrongSymptoms(record) ? "warning" : ""}">
+            <div class="record-top">
+              <div class="record-date">${escapeHtml(formatDate(record.date))} ${escapeHtml(record.time)}</div>
+              <div class="timing">${escapeHtml(record.timing)}</div>
+            </div>
+            <div class="record-values">
+              <div class="value-box"><span>血圧</span><strong>${record.systolic}/${record.diastolic} mmHg</strong></div>
+              <div class="value-box"><span>脈拍</span><strong>${record.pulse} /分</strong></div>
+            </div>
+            <div class="symptoms">${renderSymptomChips(record)}</div>
+            ${record.memo ? `<p class="memo">${escapeHtml(record.memo)}</p>` : ""}
+            <div class="record-actions">
+              <button class="small-button" type="button" data-delete="${record.id}">削除</button>
+            </div>
+          </article>
+        `).join("");
+
+        recordList.querySelectorAll("[data-delete]").forEach((button) => {
+          button.addEventListener("click", () => {
+            if (!confirm("この記録を削除しますか？")) return;
+            records = records.filter((record) => record.id !== button.dataset.delete);
+            saveRecords();
+            renderAll();
+          });
+        });
+      }
+
+      function renderDoctorView() {
+        const now = new Date();
+        const start = new Date(now);
+        start.setHours(0, 0, 0, 0);
+        start.setDate(start.getDate() - doctorDays + 1);
+        const filtered = records.filter((record) => toTimestamp(record) >= start.getTime()).sort(sortNewestFirst);
+        const periodText = `過去${doctorDays}日間`;
+        doctorHeading.textContent = `病院で見せる画面（${periodText}）`;
+        printTitle.textContent = `透析血圧メモ（${periodText}）`;
+        renderSummary(doctorSummary, filtered);
+
+        if (!filtered.length) {
+          doctorTableArea.innerHTML = `<div class="empty">${periodText}の記録はありません。</div>`;
+          return;
+        }
+
+        doctorTableArea.innerHTML = `
+          <div class="doctor-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>日付</th>
+                  <th>時間</th>
+                  <th>タイミング</th>
+                  <th>血圧</th>
+                  <th>脈拍</th>
+                  <th>症状</th>
+                  <th>体調メモ</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.map((record) => `
+                  <tr>
+                    <td>${escapeHtml(formatDate(record.date))}</td>
+                    <td>${escapeHtml(record.time)}</td>
+                    <td>${escapeHtml(record.timing)}</td>
+                    <td>${record.systolic}/${record.diastolic}</td>
+                    <td>${record.pulse}</td>
+                    <td>${escapeHtml(symptomText(record))}</td>
+                    <td>${escapeHtml(record.memo || "")}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      function renderSymptomChips(record) {
+        const symptoms = [
+          { label: `耳鳴り：${record.tinnitus}`, strong: record.tinnitus === "強い" },
+          { label: `頭痛：${record.headache}`, strong: record.headache === "強い" },
+          { label: `めまい：${record.dizziness}`, strong: record.dizziness === "あり" }
+        ];
+        return symptoms.map((item) => `<span class="chip ${item.strong ? "strong" : ""}">${escapeHtml(item.label)}</span>`).join("");
+      }
+
+      function symptomText(record) {
+        return `耳鳴り：${record.tinnitus}、頭痛：${record.headache}、めまい：${record.dizziness}`;
+      }
+
+      function hasStrongSymptoms(record) {
+        return record.tinnitus === "強い" || record.headache === "強い" || record.dizziness === "あり";
+      }
+
+      function formatDate(value) {
+        if (!value) return "";
+        const [year, month, day] = value.split("-");
+        return `${year}/${month}/${day}`;
+      }
+
+      function escapeHtml(value) {
+        return String(value)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      function setupPwa() {
+        const iconSvg = `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+            <rect width="512" height="512" rx="96" fill="#2f6f73"/>
+            <path d="M122 279h68l32-86 58 158 44-124 23 52h43" fill="none" stroke="#fff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="256" y="404" text-anchor="middle" font-family="Arial,sans-serif" font-size="66" font-weight="700" fill="#fff">BP</text>
+          </svg>`;
+        const iconUrl = `data:image/svg+xml,${encodeURIComponent(iconSvg)}`;
+        const manifest = {
+          name: "透析血圧メモ",
+          short_name: "血圧メモ",
+          start_url: ".",
+          scope: ".",
+          display: "standalone",
+          background_color: "#eef6f6",
+          theme_color: "#2f6f73",
+          icons: [
+            { src: iconUrl, sizes: "any", type: "image/svg+xml", purpose: "any maskable" }
+          ]
+        };
+        const manifestUrl = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" }));
+        const link = document.createElement("link");
+        link.rel = "manifest";
+        link.href = manifestUrl;
+        document.head.appendChild(link);
+
+        if (!("serviceWorker" in navigator) || location.protocol === "file:") return;
+        const swCode = `
+          const CACHE_NAME = "dialysis-bp-single-file-v1";
+          self.addEventListener("install", (event) => {
+            event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(["./"])).catch(() => undefined));
+            self.skipWaiting();
+          });
+          self.addEventListener("activate", (event) => {
+            event.waitUntil(self.clients.claim());
+          });
+          self.addEventListener("fetch", (event) => {
+            if (event.request.method !== "GET") return;
+            event.respondWith(
+              fetch(event.request).then((response) => {
+                const clone = response.clone();
+                caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+                return response;
+              }).catch(() => caches.match(event.request).then((cached) => cached || caches.match("./")))
+            );
+          });
+        `;
+        const swUrl = URL.createObjectURL(new Blob([swCode], { type: "text/javascript" }));
+        navigator.serviceWorker.register(swUrl).catch(() => {
+          // Some browsers reject blob service workers. The app remains usable and stores records locally.
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
